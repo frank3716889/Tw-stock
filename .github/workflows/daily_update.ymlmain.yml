@@ -1,0 +1,33 @@
+name: OmniQuant v17-S1 盤中與盤後高頻自動更新
+
+on:
+  schedule:
+    - cron: '5,35 1-4 * * 1-5'
+    - cron: '5,15,25 5 * * 1-5'
+    - cron: '0 6,7 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取得最新專案檔案
+        uses: actions/checkout@v4
+      - name: 設定 Python 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+      - name: 抓取最新行情並重新計算 v17-S1 訊號與網頁
+        run: python update_site.py
+      - name: 自動更新並發布網頁
+        run: |
+          git config user.name "OmniQuant AutoBot"
+          git config user.email "autobot@users.noreply.github.com"
+          git add index.html data/history_seed.csv.gz
+          git diff --staged --quiet || git commit -m "Auto-update OmniQuant v17-S1 $(date +'%Y-%m-%d %H:%M UTC')"
+          git push
